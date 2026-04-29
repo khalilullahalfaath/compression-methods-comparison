@@ -30,6 +30,8 @@
 *.nls
 *.out
 *.pdf
+!/images/*.pdf
+diagrams/
 *.pdfsync
 *.pyg
 *.run.xml
@@ -46,3 +48,4 @@
 .bak 
 .mtc
 build/
+*.bbl

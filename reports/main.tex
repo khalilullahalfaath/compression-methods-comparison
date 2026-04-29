@@ -10,12 +10,40 @@
 \usepackage{subcaption}
 \usepackage{csquotes}
 \usepackage{amsmath}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{booktabs}
 \usepackage[
     backend=biber,
     style=ieee,
     language=auto,
     autolang=other
 ]{biblatex}
+
+% ===== CODE LISTING STYLE =====
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codegreen}{RGB}{0,128,0}
+\definecolor{codegray}{RGB}{128,128,128}
+\definecolor{codeblue}{RGB}{0,0,180}
+
+\lstdefinestyle{pythonstyle}{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    captionpos=b,
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{codeblue}\bfseries,
+    stringstyle=\color{red},
+    numberstyle=\tiny\color{codegray},
+    numbers=left,
+    numbersep=5pt,
+    frame=single,
+    language=Python,
+    showstringspaces=false,
+    tabsize=4,
+}
+\lstset{style=pythonstyle}
 
 \addbibresource{refs.bib}
 
@@ -29,18 +57,597 @@
 
 \renewcommand{\tablename}{Tabel}
 \renewcommand{\figurename}{Gambar}
+\renewcommand{\lstlistingname}{Kode}
 
 
 \begin{document}
 
 \begin{center}
-    \large \textbf{Judul Laporan} \\[0.2cm]
-    \large Nama Mata Kuliah  \\[0.5cm]
+    \large \textbf{Laporan Eksplorasi Metode Kompresi pada Model \textit{Deep Learning}} \\[0.2cm]
+    \large Tugas Khusus Penelitian  \\[0.5cm]
 \end{center}
+
+\begin{abstract}
+    Penelitian ini mengeksplorasi delapan metode kompresi \textit{Convolutional Neural Network} (CNN) pada arsitektur ResNet50 untuk tugas klasifikasi Tuberculosis (TB) dari citra \textit{chest X-ray}. Metode yang dievaluasi meliputi: \textit{unstructured pruning}, \textit{structured pruning}, \textit{post-training quantization} (PTQ), \textit{quantization-aware training} (QAT), \textit{knowledge distillation}, \textit{low-rank factorization}, \textit{weight clustering}, dan kombinasi \textit{pruning} dengan \textit{quantization}. Eksperimen dilakukan pada dataset \textit{Tuberculosis Chest X-ray Database} (4.200 citra) dengan evaluasi komprehensif meliputi \textit{accuracy}, ukuran model, \textit{inference time}, FLOPs, dan jumlah parameter. Hasil menunjukkan bahwa QAT memberikan kompresi 3,92$\times$ tanpa degradasi \textit{accuracy}, sementara \textit{knowledge distillation} mencapai kompresi tertinggi (10,31$\times$) dengan penurunan \textit{accuracy} hanya 0,24\%.
+
+    \noindent\textbf{Kata Kunci:} CNN, kompresi model, \textit{pruning}, \textit{quantization}, \textit{knowledge distillation}, tuberculosis, \textit{chest X-ray}, \textit{deep learning}
+\end{abstract}
+
+\section{Pendahuluan}
+Tuberculosis (TB) merupakan penyakit infeksi yang disebabkan oleh bakteri \textit{Mycobacterium tuberculosis} dan menjadi salah satu penyebab kematian tertinggi secara global. Menurut World Health Organization (WHO), TB menyebabkan sekitar 1,5 juta kematian per tahun \cite{world_health_organization_tuberculosis_2026}. Deteksi dini melalui analisis citra \textit{chest X-ray} merupakan salah satu metode \textit{screening} yang paling \textit{cost-effective} dan banyak digunakan.
+
+\textit{Deep learning}, khususnya \textit{Convolutional Neural Network} (CNN), telah menunjukkan performa yang sangat baik dalam klasifikasi otomatis TB dari citra X-ray. Arsitektur modern seperti ResNet50 mampu mencapai \textit{accuracy} di atas 99\% pada tugas ini. Namun, model-model tersebut memiliki jutaan parameter dan membutuhkan komputasi yang besar, menjadi hambatan untuk \textit{deployment} di perangkat \textit{edge} (\textit{mobile}, \textit{embedded systems}) yang um digunakan di daerah dengan sumber daya terbatas --- justru daerah yang paling membutuhkan \textit{screening} TB otomatis.
+
+Kompresi model CNN menjadi solusi untuk mengatasi hambatan ini. Berbagai metode kompresi telah dikembangkan, masing-masing dengan pendekatan dan \textit{trade-off} yang berbeda. Pemahaman mendalam tentang karakteristik setiap metode sangat penting untuk memilih strategi kompresi yang optimal sesuai skenario \textit{deployment}.
+
+\subsection{Tujuan Penelitian}
+Penelitian ini bertujuan untuk:
+\begin{enumerate}
+    \item Mengimplementasikan dan membandingkan delapan metode kompresi CNN pada arsitektur ResNet50 untuk klasifikasi TB.
+    \item Mengevaluasi \textit{trade-off} antara efisiensi (ukuran model, kecepatan \textit{inference}) dan performa (\textit{accuracy}, F1-Score, AUC-ROC).
+    \item Memberikan rekomendasi metode kompresi optimal untuk berbagai skenario \textit{deployment}.
+\end{enumerate}
+
+\subsection{Batasan Penelitian}
+Penelitian ini dibatasi pada ruang lingkup berikut.
+\begin{itemize}
+    \item \textbf{Model:} ResNet50 (\textit{pretrained} ImageNet, \textit{fine-tuned})
+    \item \textbf{Dataset:} \textit{Tuberculosis Chest X-ray Database} \cite{rahman_reliable_2020}
+    \item \textbf{Platform:} Google Colab Free (GPU T4)
+    \item \textbf{Metode kompresi:} \textit{Unstructured pruning}, \textit{structured pruning}, \textit{dynamic quantization}, \textit{static quantization}, QAT, \textit{knowledge distillation}, \textit{low-rank factorization}, \textit{weight clustering}, dan kombinasi \textit{pruning} + \textit{quantization}
+\end{itemize}
+
+\section{Dokumentasi kode}
+Seluruh eksperimen dimplementasikan dalam satu \textit{notebook} Google Colab mengunakan PyTorch. Bagian ini mendokumentasikan komponen kode utama yang digunakan.
+
+\subsection{Fungsi Utilitas}
+
+\subsubsection{Fungsi Training}
+Fungsi \texttt{train\_model} digunakan untuk melatih semua model dengan fitur \textit{early stopping} dan \textit{verbose logging}:
+
+\begin{lstlisting}[caption={Fungsi training dengan early stopping}]
+def train_model(model, train_loader, val_loader, criterion, optimizer,
+                scheduler=None, num_epochs=20, patience=5, device='cuda'):
+    model = model.to(device)
+    best_val_acc = 0.0
+    best_model_wts = copy.deepcopy(model.state_dict())
+    history = {'train_loss': [], 'train_acc': [], 'val_loss': [], 'val_acc': []}
+    epochs_no_improve = 0
+
+    for epoch in range(num_epochs):
+        # Training phase
+        model.train()
+        running_loss, running_corrects, total = 0.0, 0, 0
+        for batch_idx, (inputs, labels) in enumerate(train_loader):
+            inputs, labels = inputs.to(device), labels.to(device)
+            optimizer.zero_grad()
+            outputs = model(inputs)
+            loss = criterion(outputs, labels)
+            loss.backward()
+            optimizer.step()
+            _, preds = torch.max(outputs, 1)
+            running_loss += loss.item() * inputs.size(0)
+            running_corrects += (preds == labels).sum().item()
+            total += inputs.size(0)
+
+            if (batch_idx + 1) % 10 == 0:
+                print(f'\r  Batch {batch_idx+1}/{len(train_loader)} - '
+                      f'Loss: {running_loss/total:.4f} - '
+                      f'Acc: {running_corrects/total:.4f}', end='')
+
+        epoch_loss = running_loss / total
+        epoch_acc = running_corrects / total
+        history['train_loss'].append(epoch_loss)
+        history['train_acc'].append(epoch_acc)
+
+        # Validation phase
+        model.eval()
+        val_loss, val_corrects, val_total = 0.0, 0, 0
+        with torch.no_grad():
+            for inputs, labels in val_loader:
+                inputs, labels = inputs.to(device), labels.to(device)
+                outputs = model(inputs)
+                loss = criterion(outputs, labels)
+                _, preds = torch.max(outputs, 1)
+                val_loss += loss.item() * inputs.size(0)
+                val_corrects += (preds == labels).sum().item()
+                val_total += inputs.size(0)
+
+        val_epoch_loss = val_loss / val_total
+        val_epoch_acc = val_corrects / val_total
+        history['val_loss'].append(val_epoch_loss)
+        history['val_acc'].append(val_epoch_acc)
+
+        if scheduler:
+            scheduler.step(val_epoch_loss)
+
+        # Cek best model + early stopping
+        improved = ''
+        if val_epoch_acc > best_val_acc:
+            best_val_acc = val_epoch_acc
+            best_model_wts = copy.deepcopy(model.state_dict())
+            epochs_no_improve = 0
+            improved = ' best'
+        else:
+            epochs_no_improve += 1
+
+        current_lr = optimizer.param_groups[0]['lr']
+        print(f'\rEpoch {epoch+1:3d}/{num_epochs} | '
+              f'Train Loss: {epoch_loss:.4f} | Train Acc: {epoch_acc:.4f} | '
+              f'Val Loss: {val_epoch_loss:.4f} | Val Acc: {val_epoch_acc:.4f} | '
+              f'LR: {current_lr:.1e} | '
+              f'No improve: {epochs_no_improve}/{patience}{improved}')
+
+        # Early stopping
+        if epochs_no_improve >= patience:
+            print(f'\nEarly stopping at epoch {epoch+1}. '
+                  f'No improvement for {patience} epochs.')
+            break
+
+    print(f'\n{"="*60}')
+    print(f'Training complete at epoch {epoch+1}/{num_epochs}. '
+          f'Best Val Acc: {best_val_acc:.4f}')
+    print(f'{"="*60}')
+
+    model.load_state_dict(best_model_wts)
+    return model, history
+\end{lstlisting}
+
+\subsubsection{Fungsi Evaluasi}
+
+Fungsi \texttt{evaluate\_model} menghitung seluruh metrik secara komprehensif dan menyimpan hasil ke CSV secara otomatis:
+
+\begin{lstlisting}[caption={Fungsi evaluasi komprehensif dengan auto-save}]
+def evaluate_model(model, test_loader, device='cuda', model_name='Model'):
+    model = model.to(device)
+    model.eval()
+    all_preds, all_labels, all_probs = [], [], []
+
+    with torch.no_grad():
+        for inputs, labels in test_loader:
+            inputs, labels = inputs.to(device), labels.to(device)
+            outputs = model(inputs)
+            probs = torch.softmax(outputs, dim=1)
+            _, preds = torch.max(outputs, 1)
+            all_preds.extend(preds.cpu().numpy())
+            all_labels.extend(labels.cpu().numpy())
+            all_probs.extend(probs[:, 1].cpu().numpy())
+
+    acc = accuracy_score(all_labels, all_preds)
+    prec = precision_score(all_labels, all_preds, average='weighted')
+    rec = recall_score(all_labels, all_preds, average='weighted')
+    f1 = f1_score(all_labels, all_preds, average='weighted')
+    auc = roc_auc_score(all_labels, all_probs)
+
+    print(f"\n{'='*50}")
+    print(f"Results for {model_name}")
+    print(f"{'='*50}")
+    print(f"Accuracy:  {acc:.4f}")
+    print(f"Precision: {prec:.4f}")
+    print(f"Recall:    {rec:.4f}")
+    print(f"F1-Score:  {f1:.4f}")
+    print(f"AUC-ROC:   {auc:.4f}")
+
+    return {'accuracy': acc, 'precision': prec, 'recall': rec,
+            'f1': f1, 'auc_roc': auc, 'preds': all_preds,
+            'labels': all_labels, 'probs': all_probs}
+\end{lstlisting}
+
+\subsection{Baseline Model}
+
+Model \textit{baseline} mengunakan ResNet50 \textit{pretrained} ImageNet dengan \textit{transfer learning}. Layer \textit{fully connected} terakhir diganti untuk klasifikasi biner (Normal vs TB). \textit{Class weights} diterapkan untuk menangani ketidakseimbangan kelas (rasio 5:1):
+
+\begin{lstlisting}[caption={Training baseline ResNet50}]
+baseline_model = models.resnet50(weights=models.ResNet50_Weights.DEFAULT)
+baseline_model.fc = nn.Linear(2048, 2)
+
+class_counts = np.bincount([labels[i] for i in train_idx])
+class_weights = torch.FloatTensor(
+    len(full_dataset) / (2 * class_counts)
+).to(device)
+criterion = nn.CrossEntropyLoss(weight=class_weights)
+
+optimizer = optim.Adam(baseline_model.parameters(), lr=1e-4, weight_decay=1e-5)
+scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, patience=3, factor=0.5)
+
+baseline_model, history = train_model(
+    baseline_model, train_loader, val_loader, criterion, optimizer,
+    scheduler, num_epochs=25, patience=5, device=device
+)
+torch.save(baseline_model.state_dict(), f'{SAVE_DIR}/baseline_resnet50.pth')
+\end{lstlisting}
+
+\subsection{Implementasi Metode Kompresi}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../images/structuredvsunstructured.pdf}
+    \caption{Perbedaan antara \textit{Unstructured} dan \textit{Structured Pruning}. (a) \textit{Untructured Pruning} hanya menghapus bobot atau koneksi antar neuron, sementara (b) \textit{Structured Pruning} menghapus neuron.}
+    \label{fig:comparison-pruning}
+\end{figure}
+
+\subsubsection{Unstructured Pruning}
+
+\textit{Unstructured pruning} (Gambar~\ref{fig:comparison-pruning}a) menghilangkan \textit{weight} individual berdasarkan \textit{magnitude} terkecil (L1 norm) secara global. \textit{Weight} dengan nilai absolut terkecil di-\textit{set} ke nol:
+
+\begin{lstlisting}[caption={Global unstructured pruning}]
+parameters_to_prune = []
+for name, module in model.named_modules():
+    if isinstance(module, (nn.Conv2d, nn.Linear)):
+        parameters_to_prune.append((module, 'weight'))
+
+prune.global_unstructured(
+    parameters_to_prune,
+    pruning_method=prune.L1Unstructured,
+    amount=sparsity,  # 0.3, 0.5, 0.7, 0.9
+)
+\end{lstlisting}
+
+\subsubsection{Structured Pruning}
+
+\textit{Structured pruning} (Gambar~\ref{fig:comparison-pruning}b) menghilangkan seluruh \textit{filter} berdasarkan L1-norm \textit{filter}. Berbeda dengan \textit{unstructured pruning}, seluruh \textit{output channel} di-\textit{zero}-kan sekaligus:
+
+\begin{lstlisting}[caption={Structured pruning per filter}]
+for name, module in model.named_modules():
+    if isinstance(module, nn.Conv2d):
+        prune.ln_structured(module, name='weight', amount=sparsity, n=1, dim=0)
+\end{lstlisting}
+
+Implementasi \texttt{torch.nn.utils.prune} bersifat \textit{mask-based}. Artinya, \textit{weight} di-\textit{zero}-kan tetapi tensor tidak berubah ukuran. Untuk kompresi ukuran model yang sesungguhnya, diperlukan implementasi \textit{real structured pruning} yang secara fisik menghapus \textit{filter}. Hal ini menyebabkan tidak adanya perubahan \textit{model size} dan \textit{parameter}.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../images/ptq.pdf}
+        \caption{Post-Training Quantization (PTQ)}
+        \label{fig:ptq}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../images/qat.pdf}
+        \caption{Quantization-Aware Training (QAT)}
+        \label{fig:qat}
+    \end{subfigure}
+    \caption{Perbandingan siklus optimasi kuantisasi model.}
+    \label{fig:quantization_methods}
+\end{figure}
+
+\subsubsection{Post-Training Quantization (Static)}
+
+\textit{Static quantization} (Gambar~\ref{fig:quantization_methods}a) mengkonversi \textit{weight} dan \textit{activation} dari \texttt{float32} ke \texttt{INT8} setelah \textit{training} selesai, dengan tahap kalibrasi mengunakan data validasi:
+
+\begin{lstlisting}[caption={Static quantization dengan kalibrasi}]
+from torchvision.models.quantization import resnet50 as quantizable_resnet50
+
+sq_model = quantizable_resnet50(weights=None, quantize=False)
+sq_model.fc = nn.Linear(2048, 2)
+sq_model.load_state_dict(baseline_weights, strict=False)
+sq_model.eval()
+
+sq_model.qconfig = torch.quantization.get_default_qconfig('fbgemm')
+sq_model.fuse_model()
+torch.quantization.prepare(sq_model, inplace=True)
+
+# Kalibrasi dengan data validasi
+with torch.no_grad():
+    for inputs, _ in val_loader:
+        sq_model(inputs.cpu())
+
+torch.quantization.convert(sq_model, inplace=True)
+\end{lstlisting}
+
+\subsubsection{Quantization-Aware Training (QAT)}
+
+QAT (Gambar~\ref{fig:quantization_methods}b) menyisipkan \textit{fake quantization nodes} selama \textit{training} sehingga model belajar toleran terhadap \textit{noise} kuantisasi. \textit{Training} dilakukan di GPU, konversi ke \texttt{INT8} dilakukan di CPU. Sesuai \textit{best practice}, statistik \textit{Batch Normalization} di-\textit{freeze} setelah \textit{epoch} pertama dan cukup 3 \textit{epoch}:
+
+\begin{lstlisting}[caption={Quantization-Aware Training}]
+qat_model = quantizable_resnet50(weights=None, quantize=False)
+qat_model.fc = nn.Linear(2048, 2)
+qat_model.load_state_dict(baseline_weights, strict=False)
+
+qat_model.qconfig = torch.quantization.get_default_qat_qconfig('fbgemm')
+qat_model.fuse_model()
+torch.quantization.prepare_qat(qat_model, inplace=True)
+qat_model = qat_model.to(device)  # Training di GPU
+
+for epoch in range(3):  # 1-3 epoch sudah cukup
+    # ... training loop ...
+    if epoch >= 0:
+        qat_model.apply(torch.nn.intrinsic.qat.freeze_bn_stats)
+
+qat_model = qat_model.cpu()
+qat_model.eval()
+torch.quantization.convert(qat_model, inplace=True)
+\end{lstlisting}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../images/kd.pdf}
+    \caption{Diagram alir \textit{Knowledge Distillation}}
+    \label{fig:kd}
+\end{figure}
+
+\subsubsection{Knowledge Distillation}
+
+\textit{Knowledge distillation} (Gambar~\ref{fig:kd}) mentransfer pengetahuan dari model besar (\textit{teacher}: ResNet50) ke model kecil (\textit{student}: MobileNetV2) melalui \textit{soft labels}. Fungsi \textit{loss} menggabungkan \textit{KL divergence} pada \textit{soft labels} dan \textit{cross-entropy} pada \textit{hard labels}:
+
+\begin{lstlisting}[caption={Distillation loss function}]
+def distillation_loss(student_logits, teacher_logits, labels, T=4, alpha=0.7):
+    soft_loss = nn.KLDivLoss(reduction='batchmean')(
+        nn.functional.log_softmax(student_logits / T, dim=1),
+        nn.functional.softmax(teacher_logits / T, dim=1)
+    ) * (T * T)
+    hard_loss = nn.CrossEntropyLoss()(student_logits, labels)
+    return alpha * soft_loss + (1 - alpha) * hard_loss
+\end{lstlisting}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../images/svd.pdf}
+    \caption{Diagram alir SVD}
+    \label{fig:SVD}
+\end{figure}
+
+\subsubsection{Low-Rank Factorization (SVD)}
+
+Dekomposisi \textit{Truncated SVD} (Gambar~\ref{fig:SVD}) pada \textit{weight matrix} layer \texttt{Conv2d} (3$\times$3) di setiap \textit{Bottleneck block}. Setiap layer didekomposisi menjadi dua layer berturutan: \textit{spatial convolution} dan \textit{pointwise convolution}. Distribusi $\sqrt{\Sigma}$ kedua layer menjaga keseimbangan skala \textit{weight}:
+
+\begin{lstlisting}[caption={SVD decomposition pada Conv2d}]
+def decompose_conv_svd(conv_layer, rank_ratio=0.5):
+    weight = conv_layer.weight.data.clone()
+    out_ch, in_ch, kh, kw = weight.shape
+    W = weight.reshape(out_ch, -1)
+
+    U, S, Vt = torch.linalg.svd(W, full_matrices=False)
+    rank = max(1, int(min(U.shape[1], Vt.shape[0]) * rank_ratio))
+
+    U_r, S_r, Vt_r = U[:, :rank], S[:rank], Vt[:rank, :]
+
+    # Distribusi sqrt(S) ke kedua layer (balanced scaling)
+    W1 = (torch.diag(torch.sqrt(S_r)) @ Vt_r).reshape(rank, in_ch, kh, kw)
+    W2 = (U_r @ torch.diag(torch.sqrt(S_r)).reshape(out_ch, rank, 1, 1)
+
+    layer1 = nn.Conv2d(in_ch, rank, (kh, kw), stride=conv_layer.stride,
+                       padding=conv_layer.padding, bias=False)
+    layer2 = nn.Conv2d(rank, out_ch, (1, 1), bias=(conv_layer.bias is not None))
+    layer1.weight.data, layer2.weight.data = W1, W2
+    return nn.Sequential(layer1, layer2)
+\end{lstlisting}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../images/weight.pdf}
+    \caption{Diagram alir \textit{Weight Clustering}}
+    \label{fig:weight}
+\end{figure}
+
+\subsubsection{Weight Clustering}
+
+\textit{K-means clustering} pada nilai \textit{weight} mengurangi jumlah nilai unik (Gambar~\ref{fig:weight}). Evaluasi dilakukan langsung tanpa \textit{fine-tuning} (\textit{Post-Training Weight Clustering}), karena \textit{fine-tuning} standar akan menghancurkan struktur \textit{cluster} --- setiap \textit{weight} menerima \textit{gradient} berbeda sehingga nilai-nilai yang tadinya identik akan pecah setelah satu iterasi \texttt{optimizer.step()}:
+
+\begin{lstlisting}[caption={Post-Training Weight Clustering}]
+def apply_weight_clustering(model, n_clusters=32):
+    model_copy = copy.deepcopy(model)
+    for name, param in model_copy.named_parameters():
+        if 'weight' in name and param.dim() >= 2:
+            flat_weights = param.data.cpu().numpy().flatten().reshape(-1, 1)
+            if len(flat_weights) < n_clusters:
+                continue
+            kmeans = MiniBatchKMeans(n_clusters=n_clusters, random_state=42,
+                                     n_init='auto')
+            kmeans.fit(flat_weights)
+            clustered = kmeans.cluster_centers_[kmeans.labels_].reshape(
+                param.data.shape)
+            param.data = torch.FloatTensor(clustered).to(param.device)
+    return model_copy
+# Langsung evaluasi tanpa fine-tuning
+\end{lstlisting}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../images/kombinasi.pdf}
+    \caption{Diagram Alir Kombinasi}
+    \label{fig:kombinasi}
+\end{figure}
+
+\subsubsection{Kombinasi Pruning dan Quantization}
+
+Kombinasi \textit{structured pruning} (50\%) dikuti \textit{static quantization} (\texttt{INT8}) (Gambar~\ref{fig:kombinasi}). Mengunakan \texttt{quantizable\_resnet50} agar kompatibel dengan \textit{quantization pipeline}:
+
+\begin{lstlisting}[caption={Combined pruning dan quantization}]
+# Step 1: Structured pruning 50%
+for name, module in combined_model.named_modules():
+    if isinstance(module, nn.Conv2d):
+        prune.ln_structured(module, name='weight', amount=0.5, n=1, dim=0)
+
+# Step 2: Fine-tune setelah pruning
+combined_model, _ = train_model(...)
+
+# Step 3: Static quantization
+combined_model.qconfig = torch.quantization.get_default_qconfig('fbgemm')
+combined_model.fuse_model()
+torch.quantization.prepare(combined_model, inplace=True)
+# ... kalibrasi ...
+torch.quantization.convert(combined_model, inplace=True)
+\end{lstlisting}
+
+\section{Hasil Eksperimen}
+\subsection{Dataset dan Konfigurasi}
+
+Eksperimen mengunakan \textit{Tuberculosis Chest X-ray Database} \cite{rahman_reliable_2020} yang terdiri dari 4.200 citra \textit{chest X-ray} (3.500 Normal, 700 TB). Dataset dibagi secara \textit{stratified}: 80\% \textit{training}, 10\% validasi, dan 10\% \textit{test}. Rasio ketidakseimbangan kelas 5:1 ditangani dengan \textit{class-weighted} \texttt{CrossEntropyLoss}. Gambar~\ref{fig:sample} menunjukkan contoh citra paru-paru normal dan paru-paru yang terjangkit TB.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../images/sample.png}
+    \caption{Contoh sampel data pada Dataset untuk setiap kelas}
+    \label{fig:sample}
+\end{figure}
+
+\subsection{Hasil Komprehensif}
+
+Tabel~\ref{tab:results} menyajikan hasil evaluasi seluruh metode kompresi terhadap \textit{baseline}.
+
+\begin{table}[H]
+    \centering
+    \caption{Hasil evaluasi komprehensif seluruh metode kompresi}
+    \label{tab:results}
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{l*{10}{c}}
+            \toprule
+            \textbf{Metode}           & \textbf{Acc.} & \textbf{F1} & \textbf{AUC} & \textbf{Ukuran} & \textbf{Params} & \textbf{GFLOPs} & \textbf{Inf.} & \textbf{Comp.} & \textbf{Kec.} & \textbf{Drop} \\
+                                      &               &             &              & \textbf{(MB)}   &                 &                 & \textbf{(ms)} & \textbf{Ratio} & \textbf{up}   &               \\
+            \midrule
+            Baseline (ResNet50)       & 0.9952        & 0.9952      & 0.9996       & 90.0            & 23.51M          & 4.13            & 6.34          & 1.00x          & 1.00x         & 0.00          \\
+            \midrule
+            \multicolumn{11}{l}{Metode Pruning}                                                                                                                                                           \\
+            \quad Unstructured 30\%   & 0.9952        & 0.9952      & 1.000        & 90.0            & 23.51M          & 4.13            & 6.19          & 1.00x          & 1.02x         & 0.00          \\
+            \quad Unstructured 50\%   & 0.9952        & 0.9952      & 1.000        & 90.0            & 23.51M          & 4.13            & 6.54          & 1.00x          & 0.97x         & 0.00          \\
+            \quad Unstructured 70\%   & 0.9952        & 0.9952      & 0.9995       & 90.0            & 23.51M          & 4.13            & 6.56          & 1.00x          & 0.97x         & 0.00          \\
+            \quad Unstructured 90\%   & 0.9905        & 0.9904      & 0.9943       & 90.0            & 23.51M          & 4.13            & 6.65          & 1.00x          & 0.95x         & 0.48          \\
+            \quad Structured 30\%     & 0.9952        & 0.9952      & 0.9994       & 90.0            & 23.51M          & 4.13            & 6.09          & 1.00x          & 1.04x         & 0.00          \\
+            \quad Structured 50\%     & 0.9952        & 0.9952      & 0.9985       & 90.0            & 23.51M          & 4.13            & 6.19          & 1.00x          & 1.02x         & 0.00          \\
+            \quad Structured 70\%     & 0.9833        & 0.9834      & 0.9960       & 90.0            & 23.51M          & 4.13            & 6.29          & 1.00x          & 1.01x         & 1.19          \\
+            \midrule
+            \multicolumn{11}{l}{Metode kuantisasi}                                                                                                                                                        \\
+            \quad Dynamic Quant.      & 0.9952        & 0.9952      & 0.9996       & 89.98           & 23.51M          & 4.13            & 132.73*       & 1.00x          & 0.05x         & 0.00          \\
+            \quad Static Quant.       & 0.9905        & 0.9904      & 0.9997       & 22.99           & 23.51M          & 4.13            & 87.94*        & 3.92x          & 0.07x         & 0.48          \\
+            \quad QAT                 & 0.9952        & 0.9952      & 0.9999       & 22.99           & 23.51M          & 4.13            & 83.19*        & 3.92x          & 0.08x         & 0.00          \\
+            \midrule
+            \multicolumn{11}{l}{Metode lainnya}                                                                                                                                                           \\
+            \quad Knowledge Distill.  & 0.9929        & 0.9928      & 0.9972       & 8.73            & 2.23M           & 0.33            & 8.35          & 10.31x         & 0.76x         & 0.24          \\
+            \quad Low-Rank Factor.    & 0.9952        & 0.9952      & 0.9998       & 70.81           & 18.48M          & 3.31            & 7.21          & 1.27x          & 0.88x         & 0.00          \\
+            \quad Weight Clust. (16)  & 0.5357        & 0.5812      & 0.9902       & 90.0            & 23.51M          & 4.13            & 6.57          & 1.00x          & 0.97x         & 45.95         \\
+            \quad Weight Clust. (32)  & 0.7952        & 0.8199      & 0.9884       & 90.0            & 23.51M          & 4.13            & 9.82          & 1.00x          & 0.65x         & 20.00         \\
+            \quad Weight Clust. (64)  & 0.8881        & 0.8956      & 0.9651       & 90.0            & 23.51M          & 4.13            & 6.39          & 1.00x          & 0.99x         & 10.71         \\
+            \quad Weight Clust. (256) & 0.6714        & 0.7126      & 0.9993       & 90.0            & 23.51M          & 4.13            & 6.44          & 1.00x          & 0.98x         & 32.38         \\
+            \quad Combined (P+Q)      & 0.9881        & 0.9881      & 0.9978       & 22.99           & 23.51M          & 4.13            & 67.75*        & 3.92x          & 0.09x         & 0.71          \\
+            \bottomrule
+            \multicolumn{11}{l}{\footnotesize *Inference time diukur di CPU (quantized ops), metode lain di GPU.}                                                                                         \\
+            \multicolumn{11}{l}{\footnotesize Acc Drop dalam persen (\%).}                                                                                                                                \\
+        \end{tabular}%
+    }
+\end{table}
+
+\subsection{Visualisasi Hasil}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../images/comparison_bars.png}
+    \caption{Perbandingan \textit{accuracy}, ukuran model, \textit{inference time}, dan FLOPs per metode kompresi.}
+    \label{fig:comparison_bars}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../images/tradeoff_scatter.png}
+    \caption{\textit{Trade-off} antara \textit{accuracy} vs ukuran model (kiri) dan \textit{accuracy} vs \textit{inference time} (kanan).}
+    \label{fig:tradeoff}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../images/sparsity_curve.png}
+    \caption{Kurva \textit{accuracy} terhadap tingkat \textit{sparsity} untuk metode \textit{pruning}.}
+    \label{fig:sparsity}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../images/heatmap_comparison.png}
+    \caption{\textit{Heatmap} perbandingan multi-dimensi seluruh metode (nilai lebih tinggi = lebih baik).}
+    \label{fig:heatmap}
+\end{figure}
+
+\section{Analisis dan Diskusi}
+
+\subsection{Redundansi Parameter pada ResNet50}
+
+Hasil \textit{unstructured pruning} menunjukan bahwa ResNet50 memiliki redundansi parameter yang sangat tinggi untuk tugas klasifikasi TB. Hinga 70\% \textit{weight} dapat dihilangkan tanpa penurunan \textit{accuracy} sama sekali (tetap 99,52\%). Bahkan pada \textit{sparsity} 90\%, \textit{accuracy} hanya turun 0,48\% menjadi 99,05\%. Hal ini mengindikasikan bahwa arsitektur ResNet50 yang dirancang untuk 1.000 kelas ImageNet memiliki kapasitas yang jauh melebihi kebutuhan klasifikasi biner TB.
+
+Namun, \textit{unstructured pruning} bersifat \textit{mask-based}. Artinya, \textit{weight} yang di-\textit{prune} tetap disimpan sebagai nilai nol dalam tensor. Akibatnya, ukuran model, jumlah parameter, dan FLOPs tidak berubah. Tanpa dukungan \textit{hardware sparse computation} (seperti \textit{Sparse Tensor Cores} pada NVIDIA Ampere) atau format penyimpanan \textit{sparse}, keuntungan kompresi tidak dapat direalisasikan secara praktis.
+
+\subsection{Structured vs Unstructured Pruning}
+
+\textit{Structured pruning} (\textit{mask-based}) menunjukkan pola serupa dengan \textit{unstructured pruning}, yakni ukuran model tetap karena implementasi \texttt{torch.nn.utils.prune} hanya men-\textit{zero}-kan seluruh \textit{filter} tanpa menghapusnya dari tensor. Perbedaan utama terletak pada pola \textit{sparsity}: \textit{unstructured} menghasilkan nol yang tersebar acak, sedangkan \textit{structured} menghasilkan seluruh \textit{filter} bernilai nol.
+
+\textit{Structured pruning} menunjukkan degradasi \textit{accuracy} yang lebih cepat (98,33\% pada 70\% \textit{sparsity}) dibandingkan \textit{unstructured} (99,52\% pada 70\%). Ini karena \textit{structured pruning} lebih kasar dalam menghilangkan seluruh \textit{filter} sekaligus, sehingga kehilangan informasi lebih besar per unit \textit{pruning}.
+
+Untuk kompresi ukuran model yang sesungguhnya, diperlukan implementasi \textit{real structured pruning} yang secara fisik menghapus \textit{filter} dan menyesuaikan dimensi layer terkait.
+
+\subsection{Efektivitas Quantization}
+
+\textit{Dynamic quantization} tidak efektif untuk ResNet50 karena hanya mendukung \textit{quantization} pada \texttt{nn.Linear}, yang merupakan proporsi sangat kecil dari total parameter model CNN. Metode ini lebih cocok untuk arsitektur yang didominasi \textit{linear layers} seperti Transformer.
+
+\textit{Static quantization} berhasil mengurangi ukuran model dari 90 MB menjadi 23 MB (kompresi 3,92$\times$) dengan penurunan \textit{accuracy} hanya 0,48\%. QAT memberikan hasil lebih baik, yaitu kompresi yang sama (3,92$\times$) tanpa penurunan \textit{accuracy} sama sekali (tetap 99,52\%). Hal ini karena QAT memungkinkan model ``belajar'' mengkompensasi \textit{noise} kuantisasi selama \textit{training}, sedangkan \textit{static quantization} hanya mengkalibrasi setelah \textit{training} selesai.
+
+Perlu dicatat bahwa \textit{inference time} model \textit{quantized} tidak dapat dibandingkan langsung dengan \textit{baseline} karena perbedaan \textit{device}: \textit{baseline} diukur di GPU (6,34 ms), sedangkan model \textit{quantized} diukur di CPU (83--133 ms) karena PyTorch \textit{quantized ops} (\textit{backend} \texttt{fbgemm}) dioptimasi untuk inferensi \texttt{INT8} di CPU x86.
+
+\subsection{Knowledge Distillation: Kompresi Tertinggi}
+
+\textit{Knowledge distillation} (ResNet50 $\rightarrow$ MobileNetV2) mencapai rasio kompresi tertinggi: 10,31$\times$ (90 MB $\rightarrow$ 8,73 MB) dengan penurunan \textit{accuracy} hanya 0,24\% (99,52\% $\rightarrow$ 99,29\%). Jumlah parameter berkurang dari 23,51 juta menjadi 2,23 juta, dan FLOPs dari 4,13 GFLOPs menjadi 0,33 GFLOPs.
+
+Keberhasilan ini menunjukkan bahwa untuk tugas klasifikasi biner yang relatif sederhana, arsitektur yang jauh lebih kecil (MobileNetV2) mampu menangkap pengetahuan esensial dari model besar. \textit{Soft labels} dari \textit{teacher} memberikan informasi distribusi probabilitas yang lebih kaya dibandingkan \textit{hard labels} saja, membantu \textit{student} belajar lebih efisien.
+
+\subsection{Low-Rank Factorization}
+
+Dekomposisi SVD dengan \texttt{rank\_ratio=0.5} pada layer \texttt{Conv2d} 3$\times$3 di \textit{Bottleneck blocks} berhasil mengurangi ukuran model dari 90 MB menjadi 70,81 MB (1,27$\times$) dan parameter dari 23,51 juta menjadi 18,48 juta, tanpa penurunan \textit{accuracy}. Kompresi yang moderat ini karena dekomposisi hanya diterapkan pada \texttt{conv2} (3$\times$3), sementara layer 1$\times$1 (\texttt{conv1}, \texttt{conv3}) dan \textit{skip connections} tidak dimodifikasi untuk menjaga stabilitas arsitektur.
+
+\subsection{Weight Clustering: Limitasi Tanpa Cluster-Aware Fine-tuning}
+
+\textit{Weight clustering} menunjukkan degradasi \textit{accuracy} yang signifikan: 53,57\% (16 \textit{clusters}), 79,52\% (32), 88,81\% (64), dan 67,14\% (256). Terdapat anomali di mana 256 \textit{clusters} memberikan hasil lebih buruk dari 64 \textit{clusters}, yang kemungkinan disebabkan oleh \texttt{MiniBatchKMeans} yang tidak konvergen optimal pada jumlah \textit{cluster} yang lebih besar.
+
+Perlu ditekankan bahwa evaluasi dilakukan tanpa \textit{fine-tuning} (\textit{Post-Training Weight Clustering}). \textit{Fine-tuning} standar tidak dapat diterapkan karena \texttt{optimizer.step()} akan memberikan \textit{gradient} berbeda ke setiap \textit{weight}, menghancurkan struktur \textit{cluster} dalam satu iterasi. Implementasi yang benar memerlukan \textit{cluster-aware fine-tuning} yang meng-\textit{update} \textit{centroid} secara kolektif, teknik yang lebih kompleks dan di luar cakupan penelitian ini.
+
+\subsection{Metode Kombinasi}
+
+Kombinasi \textit{structured pruning} (50\%) dan \textit{static quantization} menghasilkan kompresi 3,92$\times$ dengan \textit{accuracy} 98,81\%. Dapat dilihat bahwa rasio kompresi ini sama dengan \textit{quantization} saja, yang menunjukkan bahwa pengurangan ukuran model didominasi oleh konversi \texttt{float32} $\rightarrow$ \texttt{INT8}, bukan oleh \textit{pruning mask-based}. \textit{Accuracy} sedikit lebih rendah (98,81\% vs 99,05\% untuk \textit{static quantization} saja) akibat efek kumulatif kedua metode.
+
+\subsection{Rekomendasi per Skenario Deployment}
+
+Berdasarkan hasil eksperimen, berikut rekomendasi metode kompresi untuk berbagai skenario:
+
+\begin{table}[H]
+    \centering
+    \caption{Rekomendasi metode kompresi per skenario \textit{deployment}}
+    \label{tab:recommendations}
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{Skenario}               & \textbf{Metode}        & \textbf{Alasan}                                 \\
+        \midrule
+        \textit{Mobile/edge deployment} & Knowledge Distillation & Kompresi 10$\times$, model 8,73 MB              \\
+        Server dengan batasan memori    & QAT                    & Kompresi 4$\times$, zero \textit{accuracy drop} \\
+        Minimal \textit{accuracy drop}  & QAT atau Low-Rank      & Zero \textit{accuracy drop}                     \\
+        Tanpa re-\textit{training}      & Static Quantization    & Cukup kalibrasi, kompresi 4$\times$             \\
+        Kompresi maksimal               & KD + Quantization      & Potensi kompresi $>$10$\times$                  \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+\section{Kesimpulan}
+
+Penelitian ini telah mengeksplorasi delapan metode kompresi CNN pada ResNet50 untuk klasifikasi TB dari citra \textit{chest X-ray}. Temuan utama adalah sebagai berikut:
+
+\begin{enumerate}
+    \item \textbf{QAT} merupakan metode terbaik secara keseluruhan, memberikan kompresi 3,92$\times$ (90 MB $\rightarrow$ 23 MB) tanpa penurunan \textit{accuracy} (tetap 99,52\%).
+
+    \item \textbf{\textit{Knowledge distillation}} mencapai rasio kompresi tertinggi (10,31$\times$) dengan penurunan \textit{accuracy} minimal (0,24\%), menjadikannya pilihan optimal untuk \textit{deployment} di perangkat \textit{edge}.
+
+    \item \textbf{ResNet50 memiliki redundansi sangat tinggi} untuk klasifikasi biner TB --- 70\% \textit{weight} dapat dihilangkan tanpa efek pada \textit{accuracy}, menunjukkan bahwa arsitektur ini \textit{overparameterized} untuk tugas ini.
+
+    \item \textbf{\textit{Pruning mask-based}} (baik \textit{unstructured} maupun \textit{structured}) tidak memberikan kompresi ukuran model yang sesungguhnya tanpa dukungan \textit{hardware sparse} atau format penyimpanan khusus.
+
+    \item \textbf{\textit{Weight clustering} tanpa \textit{cluster-aware fine-tuning}} terlalu destruktif, dengan penurunan \textit{accuracy} hinga 46\%. Implementasi yang benar memerlukan mekanisme \textit{update centroid} kolektif.
+
+    \item \textbf{\textit{Low-rank factorization}} memberikan kompresi moderat (1,27$\times$) tanpa penurunan \textit{accuracy}, menunjukkan potensi untuk dikombinasikan dengan metode lain.
+\end{enumerate}
+
 
 
 \section{Pranala Kode}
-Hasil \textit{running} implementasi kode dapat diakses di pranala repositori GitHub berikut \url{} \cite{klir_fuzzy_1995}.
+Hasil \textit{running} implementasi kode dapat diakses di pranala repositori GitHub berikut \url{https://github.com/khalilullahalfaath/compression-methods-comparison}.
 
 \section{Referensi}
 \printbibliography[heading=none]

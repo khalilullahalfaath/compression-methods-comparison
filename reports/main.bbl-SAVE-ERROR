@@ -1,0 +1,164 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{none/global//global/global/global}
+    \entry{world_health_organization_tuberculosis_2026}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=531217507bec092b6ec36c0f78f46736}{%
+           family={{World Health Organization}},
+           familyi={W\bibinitperiod}}}%
+      }
+      \strng{namehash}{531217507bec092b6ec36c0f78f46736}
+      \strng{fullhash}{531217507bec092b6ec36c0f78f46736}
+      \strng{fullhashraw}{531217507bec092b6ec36c0f78f46736}
+      \strng{bibnamehash}{531217507bec092b6ec36c0f78f46736}
+      \strng{authorbibnamehash}{531217507bec092b6ec36c0f78f46736}
+      \strng{authornamehash}{531217507bec092b6ec36c0f78f46736}
+      \strng{authorfullhash}{531217507bec092b6ec36c0f78f46736}
+      \strng{authorfullhashraw}{531217507bec092b6ec36c0f78f46736}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{abstract}{{WHO} fact sheet on tuberculosis ({TB}): includes key facts, definition, global impact, treatment, {HIV} and {TB}, multidrug-resistant {TB} and {WHO} response.}
+      \field{day}{24}
+      \field{langid}{english}
+      \field{month}{3}
+      \field{title}{Tuberculosis ({TB})}
+      \field{titleaddon}{Situs Resmi World Health Organization}
+      \field{urlday}{29}
+      \field{urlmonth}{4}
+      \field{urlyear}{2026}
+      \field{year}{2026}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \verb{file}
+      \verb Snapshot:C\:\\Users\\HP\\Zotero\\storage\\UAL8U6LX\\tuberculosis.html:text/html
+      \endverb
+      \verb{urlraw}
+      \verb https://www.who.int/news-room/fact-sheets/detail/tuberculosis
+      \endverb
+      \verb{url}
+      \verb https://www.who.int/news-room/fact-sheets/detail/tuberculosis
+      \endverb
+    \endentry
+    \entry{rahman_reliable_2020}{article}{}{}
+      \name{author}{12}{}{%
+        {{hash=133f2eab533216c25430a5be48eec5a8}{%
+           family={Rahman},
+           familyi={R\bibinitperiod},
+           given={Tawsifur},
+           giveni={T\bibinitperiod}}}%
+        {{hash=1c1b25c40095c06c63c6e418f617e998}{%
+           family={Khandakar},
+           familyi={K\bibinitperiod},
+           given={Amith},
+           giveni={A\bibinitperiod}}}%
+        {{hash=2381b3d2bad535c35887310aa90c23e7}{%
+           family={Kadir},
+           familyi={K\bibinitperiod},
+           given={Muhammad\bibnamedelima Abdul},
+           giveni={M\bibinitperiod\bibinitdelim A\bibinitperiod}}}%
+        {{hash=a6fb2a37c29db8174c060fdb803e6324}{%
+           family={Islam},
+           familyi={I\bibinitperiod},
+           given={Khandaker\bibnamedelima Rejaul},
+           giveni={K\bibinitperiod\bibinitdelim R\bibinitperiod}}}%
+        {{hash=7b95723b2da9960766d70bf1d9e6ae62}{%
+           family={Islam},
+           familyi={I\bibinitperiod},
+           given={Khandakar\bibnamedelima F.},
+           giveni={K\bibinitperiod\bibinitdelim F\bibinitperiod}}}%
+        {{hash=e1512b9bbbe5d81fd38c79caed9c4f40}{%
+           family={Mazhar},
+           familyi={M\bibinitperiod},
+           given={Rashid},
+           giveni={R\bibinitperiod}}}%
+        {{hash=6e6bfce650efc42e0109cb59cdb33a26}{%
+           family={Hamid},
+           familyi={H\bibinitperiod},
+           given={Tahir},
+           giveni={T\bibinitperiod}}}%
+        {{hash=abc5b016c594b0613df9ac34113a29cd}{%
+           family={Islam},
+           familyi={I\bibinitperiod},
+           given={Mohammad\bibnamedelima Tariqul},
+           giveni={M\bibinitperiod\bibinitdelim T\bibinitperiod}}}%
+        {{hash=4f6f06cbf7fcb63586a2a2c520841cc3}{%
+           family={Kashem},
+           familyi={K\bibinitperiod},
+           given={Saad},
+           giveni={S\bibinitperiod}}}%
+        {{hash=506adeeade29b7db1302d86ccba4769f}{%
+           family={Mahbub},
+           familyi={M\bibinitperiod},
+           given={Zaid\bibnamedelima Bin},
+           giveni={Z\bibinitperiod\bibinitdelim B\bibinitperiod}}}%
+        {{hash=26e3ac1b8a9a1363f980ce9d62b42568}{%
+           family={Ayari},
+           familyi={A\bibinitperiod},
+           given={Mohamed\bibnamedelima Arselene},
+           giveni={M\bibinitperiod\bibinitdelim A\bibinitperiod}}}%
+        {{hash=63fe073454cb9a83438950320cbf4d83}{%
+           family={Chowdhury},
+           familyi={C\bibinitperiod},
+           given={Muhammad\bibnamedelimb E.\bibnamedelimi H.},
+           giveni={M\bibinitperiod\bibinitdelim E\bibinitperiod\bibinitdelim H\bibinitperiod}}}%
+      }
+      \strng{namehash}{5324de3e773c0dd6b4709ae6563ad05f}
+      \strng{fullhash}{7cb5d9db0d27713f35455f70ca36a3f8}
+      \strng{fullhashraw}{7cb5d9db0d27713f35455f70ca36a3f8}
+      \strng{bibnamehash}{5324de3e773c0dd6b4709ae6563ad05f}
+      \strng{authorbibnamehash}{5324de3e773c0dd6b4709ae6563ad05f}
+      \strng{authornamehash}{5324de3e773c0dd6b4709ae6563ad05f}
+      \strng{authorfullhash}{7cb5d9db0d27713f35455f70ca36a3f8}
+      \strng{authorfullhashraw}{7cb5d9db0d27713f35455f70ca36a3f8}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{abstract}{Tuberculosis ({TB}) is a chronic lung disease that occurs due to bacterial infection and is one of the top 10 leading causes of death. Accurate and early detection of {TB} is very important, otherwise, it could be life-threatening. In this work, we have detected {TB} reliably from the chest X-ray images using image pre-processing, data augmentation, image segmentation, and deep-learning classification techniques. Several public databases were used to create a database of 3500 {TB} infected and 3500 normal chest X-ray images for this study. Nine different deep {CNNs} ({ResNet}18, {ResNet}50, {ResNet}101, {ChexNet}, {InceptionV}3, Vgg19, {DenseNet}201, {SqueezeNet}, and {MobileNet}) were used for transfer learning from their pre-trained initial weights and were trained, validated and tested for classifying {TB} and non-{TB} normal cases. Three different experiments were carried out in this work: segmentation of X-ray images using two different U-net models, classification using X-ray images and that using segmented lung images. The accuracy, precision, sensitivity, F1-score and specificity of best performing model, {ChexNet} in the detection of tuberculosis using X-ray images were 96.47\%, 96.62\%, 96.47\%, 96.47\%, and 96.51\% respectively. However, classification using segmented lung images outperformed that with whole X-ray images; the accuracy, precision, sensitivity, F1-score and specificity of {DenseNet}201 were 98.6\%, 98.57\%, 98.56\%, 98.56\%, and 98.54\% respectively for the segmented lung images. The paper also used a visualization technique to confirm that {CNN} learns dominantly from the segmented lung regions that resulted in higher detection accuracy. The proposed method with state-of-the-art performance can be useful in the computer-aided faster diagnosis of tuberculosis.}
+      \field{issn}{2169-3536}
+      \field{journaltitle}{{IEEE} Access}
+      \field{title}{Reliable Tuberculosis Detection Using Chest X-Ray With Deep Learning, Segmentation and Visualization}
+      \field{urlday}{29}
+      \field{urlmonth}{4}
+      \field{urlyear}{2026}
+      \field{volume}{8}
+      \field{year}{2020}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \field{pages}{191586\bibrangedash 191601}
+      \range{pages}{16}
+      \verb{doi}
+      \verb 10.1109/ACCESS.2020.3031384
+      \endverb
+      \verb{urlraw}
+      \verb https://ieeexplore.ieee.org/document/9224622
+      \endverb
+      \verb{url}
+      \verb https://ieeexplore.ieee.org/document/9224622
+      \endverb
+      \keyw{deep learning,Deep learning,Diseases,image processing,Image segmentation,Lung,lungs segmentation,Medical diagnostic imaging,{TB} screening,transfer learning,Tuberculosis detection,X-ray imaging}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+
